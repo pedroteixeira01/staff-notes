@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.4",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
     "soundcard>=0.4.6",
     "sounddevice>=0.5.6",
     "soundfile>=0.14.0",

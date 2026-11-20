@@ -1,24 +1,15 @@
 import sys
-from pathlib import Path
 
 from staff_notes.audio.base import RecorderInterface
+from staff_notes.config import Settings
 
 
-def create_recorder(
-    fs: int = 16000,
-    output_dir: Path | str = ".",
-    block_size: int = 1024,
-    mic_device: int | str | None = None,
-) -> RecorderInterface:
+def create_recorder(settings: Settings | None = None) -> RecorderInterface:
     """Create the recorder for the current platform.
 
     Args:
-        fs (int, optional): Sample rate in Hz used by both recordings. Defaults to 16000.
-        output_dir (Path | str, optional): Directory where the WAV files are saved. It is
-            created if missing. Defaults to ".".
-        block_size (int, optional): Number of frames read per iteration. Defaults to 1024.
-        mic_device (int | str | None, optional): Microphone device index or name. ``None``
-            uses the system default. Defaults to None.
+        settings (Settings | None, optional): Configuration to use. ``None`` loads the cached
+            settings from the environment and the config file. Defaults to None.
 
     Raises:
         NotImplementedError: If the current platform has no recorder yet.
@@ -26,16 +17,18 @@ def create_recorder(
     Returns:
         RecorderInterface: Recorder for the running operating system.
     """
+    settings = settings or Settings.get_settings()
+
     match sys.platform:
         case "linux":
             # Imported here so each platform only loads its own audio dependencies.
             from staff_notes.audio.linux import LinuxRecorder
 
             return LinuxRecorder(
-                fs=fs,
-                output_dir=output_dir,
-                block_size=block_size,
-                mic_device=mic_device,
+                fs=settings.frequency,
+                output_dir=settings.record_output_path,
+                block_size=settings.block_size,
+                mic_device=settings.mic_device,
             )
         case "win32" | "darwin":
             raise NotImplementedError(f"No recorder for {sys.platform} yet.")

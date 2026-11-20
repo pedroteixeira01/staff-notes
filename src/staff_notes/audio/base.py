@@ -25,20 +25,23 @@ class RecorderInterface(ABC):
 
     def __init__(
         self,
-        fs: int = 16000,
-        output_dir: Path | str = ".",
-        block_size: int = 1024,
-        mic_device: int | str | None = None,
+        *,
+        fs: int,
+        output_dir: Path | str,
+        block_size: int,
+        mic_device: int | str | None,
     ) -> None:
         """Configure the recorder.
 
+        No defaults here: the values come from ``Settings`` (see ``create_recorder``).
+
         Args:
-            fs (int, optional): Sample rate in Hz used by both recordings. Defaults to 16000.
-            output_dir (Path | str, optional): Directory where the WAV files are saved. It is
-                created if missing. Defaults to ".".
-            block_size (int, optional): Number of frames read per iteration. Defaults to 1024.
-            mic_device (int | str | None, optional): Microphone device index or name. ``None``
-                uses the system default. Defaults to None.
+            fs (int): Sample rate in Hz used by both recordings.
+            output_dir (Path | str): Directory where the WAV files are saved. It is created if
+                missing.
+            block_size (int): Number of frames read per iteration.
+            mic_device (int | str | None): Microphone device index or name. ``None`` uses the
+                system default.
 
         Raises:
             ValueError: If ``fs`` is not greater than zero.
