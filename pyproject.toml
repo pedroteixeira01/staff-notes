@@ -27,6 +27,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "mutmut>=3.8.1",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
@@ -57,3 +58,8 @@ venv = ".venv"
 typeCheckingMode = "recommended"
 include = ["src", "tests"]
 exclude = [".venv"]
+
+[tool.mutmut]
+source_paths = ["src/staff_notes/audio/", "src/staff_notes/config.py"]
+do_not_mutate = ["src/staff_notes/audio/__init__.py"]
+pytest_add_cli_args_test_selection = ["tests/"]
