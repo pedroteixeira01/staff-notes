@@ -61,12 +61,12 @@ def _transcribe(mic: Path, sys_: Path, output: Path | None, language: str) -> st
     except RuntimeError as exc:
         if settings.local_ai_device != "cuda":
             raise
-        # Typically missing CUDA libraries (libcublas/libcudnn): point to the CPU fallback.
-        typer.echo(
-            f"GPU transcription failed: {exc}\n"
-            "Set LOCAL_AI_DEVICE=cpu and LOCAL_MODEL_COMPUTE_TYPE=int8 to run on the CPU.",
-            err=True,
+        # Typically missing CUDA libraries (libcublas/libcudnn): point to the gpu extra or the CPU.
+        hint = (
+            "Install the GPU libraries (uv sync --extra gpu) or set LOCAL_AI_DEVICE=cpu and "
+            "LOCAL_MODEL_COMPUTE_TYPE=int8 to run on the CPU."
         )
+        typer.echo(f"GPU transcription failed: {exc}\n{hint}", err=True)
         raise typer.Exit(1) from exc
     text = format_transcript(utterances)
 
@@ -90,7 +90,7 @@ def transcribe(
     language: Annotated[str, typer.Option(help="Spoken language code.")] = "pt",
 ) -> None:
     """Transcribe both tracks into one timeline."""
-    _transcribe(mic, sys_, output, language)
+    _ = _transcribe(mic, sys_, output, language)
 
 
 @app.command()

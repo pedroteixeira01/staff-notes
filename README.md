@@ -66,9 +66,10 @@ Whisper model runs offline, and the summary is requested from a server on `local
   <!-- TODO: confirm the PipeWire/PulseAudio requirements -->
 - **Windows:** <!-- TODO -->
 - **macOS:** <!-- TODO: virtual device (e.g. BlackHole) for system audio? -->
-- **GPU (optional):** an NVIDIA GPU with a recent driver. The CUDA libraries (cuBLAS and
-  cuDNN) are installed by `uv` inside the virtual environment, so no CUDA toolkit is needed.
-  Without a GPU, set `LOCAL_AI_DEVICE=cpu` (see [Configuration](#configuration)).
+- **GPU (optional):** an NVIDIA GPU with a recent driver, plus the `gpu` extra (see
+  [Installation](#installation)). The extra installs the CUDA libraries (cuBLAS and cuDNN)
+  inside the virtual environment, so no CUDA toolkit is needed. Without a GPU, set
+  `LOCAL_AI_DEVICE=cpu` (see [Configuration](#configuration)).
 - **Summary (optional):** a local server that speaks the OpenAI chat API, such as
   [ramalama](https://github.com/containers/ramalama), llama.cpp's `llama-server` or Ollama.
 
@@ -76,6 +77,8 @@ Whisper model runs offline, and the summary is requested from a server on `local
 
 ```bash
 uv tool install git+https://github.com/pedroteixeira01/staff-notes
+# with an NVIDIA GPU (installs the CUDA libraries):
+uv tool install "staff-notes[gpu] @ git+https://github.com/pedroteixeira01/staff-notes"
 ```
 
 The Whisper model is downloaded the first time you transcribe (`large-v3-turbo` by default).
@@ -181,7 +184,7 @@ LOCAL_MODEL_COMPUTE_TYPE=int8
 ```bash
 git clone https://github.com/pedroteixeira01/staff-notes
 cd staff-notes
-uv sync
+uv sync                  # add --extra gpu if you have an NVIDIA GPU
 uv run staff-notes --help
 ```
 
@@ -201,7 +204,7 @@ uv run basedpyright     # type check
 
 ```bash
 uv run pytest
-uv run mutmut run       # mutation tests (audio module and settings)
+uv run mutmut run       # mutation tests (audio, transcription, summary and settings)
 ```
 
 No test needs a microphone, a GPU or a model: `sounddevice`, `soundcard` and the
@@ -212,6 +215,7 @@ Whisper model are replaced by fakes (see `tests/conftest.py`), fed with the smal
 
 ```
 src/staff_notes/
+├── __main__.py         # enables `python -m staff_notes`
 ├── cli.py              # Typer commands: record, transcribe, summarize, run
 ├── config.py           # Settings (pydantic-settings)
 ├── audio/
@@ -257,7 +261,7 @@ More details in [docs/](docs/). <!-- TODO: docs/architecture.md with sequence an
 - [x] Summary with a local LLM (to be validated against a real server)
 - [ ] Summary of very long meetings (split into chunks)
 - [ ] Export to Markdown and JSON
-- [ ] Optional `gpu` extra, so the CUDA libraries are not installed on machines without a GPU
+- [x] Optional `gpu` extra, so the CUDA libraries are not installed on machines without a GPU
 
 ## Contributing
 

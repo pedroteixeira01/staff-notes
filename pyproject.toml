@@ -11,14 +11,19 @@ dependencies = [
     "av<19",  # faster-whisper 1.2.1 passes metadata_errors, which av 19 rejects
     "faster-whisper>=1.2.1",
     "numpy>=2.5.4",
-    "nvidia-cublas-cu12>=12.9.3.13",
-    "nvidia-cudnn-cu12>=9.29.0.40",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "soundcard>=0.4.6",
     "sounddevice>=0.5.6",
     "soundfile>=0.14.0",
     "typer>=0.27.3",
+]
+
+[project.optional-dependencies]
+# CUDA libraries for NVIDIA GPUs (Linux). Without them, run on the CPU (LOCAL_AI_DEVICE=cpu).
+gpu = [
+    "nvidia-cublas-cu12>=12.9.3.13; sys_platform == 'linux'",
+    "nvidia-cudnn-cu12>=9.29.0.40; sys_platform == 'linux'",
 ]
 
 [project.scripts]
@@ -64,6 +69,6 @@ include = ["src", "tests"]
 exclude = [".venv"]
 
 [tool.mutmut]
-source_paths = ["src/staff_notes/audio/", "src/staff_notes/config.py"]
-do_not_mutate = ["src/staff_notes/audio/__init__.py"]
+source_paths = ["src/staff_notes/"]
+do_not_mutate = ["src/staff_notes/__main__.py"]
 pytest_add_cli_args_test_selection = ["tests/"]

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, cast
 
-from faster_whisper import BatchedInferencePipeline, WhisperModel
+from faster_whisper import BatchedInferencePipeline, WhisperModel  # pyright: ignore[reportMissingTypeStubs]
 
 from staff_notes.config import Settings
 
@@ -35,7 +35,7 @@ class _Model(Protocol):
 
 
 def _preload_cuda_libs() -> None:
-    """Load the cuBLAS/cuDNN wheels (``nvidia-*-cu12``) so CTranslate2 finds them.
+    """Load the cuBLAS/cuDNN wheels (the ``gpu`` extra) so CTranslate2 finds them.
 
     CTranslate2 opens ``libcublas.so.12`` with plain ``dlopen``, which only searches the
     system paths. The pip wheels live inside the venv, so without this the user would have to

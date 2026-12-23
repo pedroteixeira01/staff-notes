@@ -1,7 +1,10 @@
+# pyright: reportAny=false
+# The server reply is untyped JSON; `_content` checks its shape.
 import json
 import re
 import urllib.error
 import urllib.request
+from typing import cast
 
 from staff_notes.config import Settings
 
@@ -17,6 +20,15 @@ Em "Próximos passos", cite o responsável quando a transcrição disser quem é
 está na transcrição; se uma seção não tiver conteúdo, escreva "Nada identificado"."""
 
 _THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _content(body: object) -> str:
+    """Return the reply text of an OpenAI-style response, or ``""`` if it has another shape."""
+    try:
+        content = cast("object", body["choices"][0]["message"]["content"])  # pyright: ignore[reportIndexIssue]
+    except (KeyError, IndexError, TypeError):
+        return ""
+    return content if isinstance(content, str) else ""
 
 
 class SummaryError(RuntimeError):
@@ -73,8 +85,7 @@ def summarize(transcript: str, settings: Settings | None = None, *, timeout: flo
             f"Could not reach the LLM server at {s.llm_url}. Is it running (e.g. ramalama serve)?"
         ) from exc
 
-    choices = body.get("choices") or [{}]
-    text = _THINK.sub("", choices[0].get("message", {}).get("content") or "").strip()
+    text = _THINK.sub("", _content(body)).strip()
     if not text:
         raise SummaryError("The LLM server returned an empty summary.")
     return text
