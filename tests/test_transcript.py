@@ -70,3 +70,17 @@ def test_format_transcript() -> None:
     text = format_transcript([Utterance("You", 65.4, 70.0, "oi")])
 
     assert text == "[01:05] You: oi"
+
+
+def test_preload_cuda_libs_is_a_noop_when_the_wheels_are_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from staff_notes.transcription import transcript
+
+    loaded: list[str] = []
+    monkeypatch.setattr(transcript.importlib.util, "find_spec", lambda _name: None)
+    monkeypatch.setattr(transcript.ctypes, "CDLL", lambda path, **_: loaded.append(path))
+
+    transcript._preload_cuda_libs()
+
+    assert loaded == []

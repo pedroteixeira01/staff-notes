@@ -1,3 +1,5 @@
+import ctypes
+import importlib.util
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -30,6 +32,23 @@ class _Segment(Protocol):
 
 class _Model(Protocol):
     def transcribe(self, audio: str, **kwargs: object) -> tuple[Iterable[_Segment], object]: ...
+
+
+def _preload_cuda_libs() -> None:
+    """Load the cuBLAS/cuDNN wheels (``nvidia-*-cu12``) so CTranslate2 finds them.
+
+    CTranslate2 opens ``libcublas.so.12`` with plain ``dlopen``, which only searches the
+    system paths. The pip wheels live inside the venv, so without this the user would have to
+    export ``LD_LIBRARY_PATH``. If a wheel is missing, nothing happens and the system libraries
+    (if any) are used.
+    """
+    for package, lib in (("cublas", "libcublas.so.12"), ("cudnn", "libcudnn.so.9")):
+        spec = importlib.util.find_spec(f"nvidia.{package}")
+        if spec is None or not spec.submodule_search_locations:
+            continue
+        path = Path(next(iter(spec.submodule_search_locations))) / "lib" / lib
+        if path.is_file():
+            _ = ctypes.CDLL(str(path), mode=ctypes.RTLD_GLOBAL)
 
 
 class Transcriber:
@@ -71,6 +90,8 @@ class Transcriber:
                 s.local_ai_device,
                 s.local_model_compute_type,
             )
+            if s.local_ai_device == "cuda":
+                _preload_cuda_libs()
             whisper = WhisperModel(
                 s.local_model_size,
                 device=s.local_ai_device,
