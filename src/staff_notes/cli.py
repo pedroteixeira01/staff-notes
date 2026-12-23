@@ -6,6 +6,32 @@ import typer
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 
+def _emit(text: str, output: Path | None, label: str) -> None:
+    """Print ``text``, or save it to ``output`` when there is one."""
+    if output is None:
+        typer.echo(text)
+        return
+    output.parent.mkdir(parents=True, exist_ok=True)
+    _ = output.write_text(text + "\n", encoding="utf-8")
+    typer.echo(f"{label} saved to {output}")
+
+
+def _summarize(text: str, output: Path | None, stamp: str) -> None:
+    from staff_notes.config import Settings
+    from staff_notes.summary.summarizer import SummaryError, summarize
+
+    settings = Settings.get_settings()
+    if output is None and settings.summarize_output_path:
+        output = Path(settings.summarize_output_path).expanduser() / f"summary_{stamp}.md"
+    typer.echo("Summarizing...")
+    try:
+        summary = summarize(text, settings)
+    except SummaryError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    _emit(summary, output, "Summary")
+
+
 def _record(duration: float | None) -> tuple[Path, Path]:
     from staff_notes.audio.recorder import create_recorder
 
@@ -24,7 +50,7 @@ def record(
     typer.echo(f"mic: {mic}\nsys: {sys_}")
 
 
-def _transcribe(mic: Path, sys_: Path, output: Path | None, language: str) -> None:
+def _transcribe(mic: Path, sys_: Path, output: Path | None, language: str) -> str:
     # Imported here so `record` and `--help` do not pay for loading faster-whisper.
     from staff_notes.config import Settings
     from staff_notes.transcription.transcript import Transcriber, format_transcript
@@ -49,12 +75,8 @@ def _transcribe(mic: Path, sys_: Path, output: Path | None, language: str) -> No
         stamp = mic.stem.removeprefix("host_record_")
         output = Path(settings.transcript_output_path).expanduser() / f"transcript_{stamp}.txt"
 
-    if output is None:
-        typer.echo(text)
-        return
-    output.parent.mkdir(parents=True, exist_ok=True)
-    _ = output.write_text(text + "\n", encoding="utf-8")
-    typer.echo(f"Transcript saved to {output}")
+    _emit(text, output, "Transcript")
+    return text
 
 
 @app.command()
@@ -72,6 +94,23 @@ def transcribe(
 
 
 @app.command()
+def summarize(
+    transcript: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Transcript file.")
+    ],
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output", "-o", help="Markdown file to write. Default: summarize_output_path."
+        ),
+    ] = None,
+) -> None:
+    """Summarize a transcript with the local LLM server (e.g. ramalama)."""
+    stamp = transcript.stem.removeprefix("transcript_")
+    _summarize(transcript.read_text(encoding="utf-8"), output, stamp)
+
+
+@app.command()
 def run(
     duration: Annotated[
         float | None, typer.Option(min=1, help="Seconds to record. Default: until Ctrl+C.")
@@ -81,11 +120,16 @@ def run(
         typer.Option("--output", "-o", help="Text file to write. Default: transcript_output_path."),
     ] = None,
     language: Annotated[str, typer.Option(help="Spoken language code.")] = "pt",
+    summary: Annotated[
+        bool, typer.Option("--summary", help="Also summarize the transcript.")
+    ] = False,
 ) -> None:
-    """Record, then transcribe, in one go."""
+    """Record, then transcribe (and optionally summarize), in one go."""
     mic, sys_ = _record(duration)
     typer.echo("Transcribing...")
-    _transcribe(mic, sys_, output, language)
+    text = _transcribe(mic, sys_, output, language)
+    if summary:
+        _summarize(text, None, mic.stem.removeprefix("host_record_"))
 
 
 def main() -> None:

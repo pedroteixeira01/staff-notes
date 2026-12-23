@@ -112,3 +112,51 @@ def test_run_records_then_transcribes(monkeypatch: pytest.MonkeyPatch, tmp_path:
 
     assert result.exit_code == 0
     assert out.read_text(encoding="utf-8") == "[00:00] You: oi\n"
+
+
+def test_summarize_saves_the_summary_next_to_the_requested_output(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    transcript = tmp_path / "transcript_2026-12-23.txt"
+    transcript.write_text("[00:00] You: oi\n", encoding="utf-8")
+    monkeypatch.setattr(
+        "staff_notes.summary.summarizer.summarize", lambda text, settings=None: f"S:{text.strip()}"
+    )
+    out = tmp_path / "s.md"
+
+    result = runner.invoke(cli.app, ["summarize", str(transcript), "-o", str(out)])
+
+    assert result.exit_code == 0
+    assert out.read_text(encoding="utf-8") == "S:[00:00] You: oi\n"
+
+
+def test_summarize_uses_the_configured_directory_and_stamp(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    transcript = tmp_path / "transcript_2026-12-23.txt"
+    transcript.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("SUMMARIZE_OUTPUT_PATH", str(tmp_path / "sum"))
+    monkeypatch.setattr("staff_notes.summary.summarizer.summarize", lambda *_a, **_k: "S")
+
+    result = runner.invoke(cli.app, ["summarize", str(transcript)])
+
+    assert result.exit_code == 0
+    assert (tmp_path / "sum" / "summary_2026-12-23.md").exists()
+
+
+def test_summarize_shows_a_short_error_when_the_llm_server_is_down(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from staff_notes.summary.summarizer import SummaryError
+
+    def down(*_a: object, **_k: object) -> str:
+        raise SummaryError("Could not reach the LLM server")
+
+    transcript = tmp_path / "t.txt"
+    transcript.write_text("x", encoding="utf-8")
+    monkeypatch.setattr("staff_notes.summary.summarizer.summarize", down)
+
+    result = runner.invoke(cli.app, ["summarize", str(transcript)])
+
+    assert result.exit_code == 1
+    assert "Could not reach the LLM server" in result.output

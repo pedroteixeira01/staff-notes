@@ -20,7 +20,7 @@ def test_defaults() -> None:
     assert settings.transcript_output_path is None
     assert settings.summarize_output_path is None
     assert settings.local_ai_model is None
-    assert settings.llm_ai_model is None
+    assert settings.llm_ai_model == "Qwen3-4B-Instruct-2507-Q5_K_M"
 
 
 def test_environment_variables_override_the_defaults(

@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     summarize_output_path: str | None = None
 
     local_ai_model: str | None = None
-    llm_ai_model: str | None = None
+    llm_ai_model: str = "Qwen3-4B-Instruct-2507-Q5_K_M"
+    llm_url: str = "http://localhost:8080"
 
     @field_validator("mic_device", mode="before")
     @classmethod
