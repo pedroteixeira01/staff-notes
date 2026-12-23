@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import PositiveInt, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,14 @@ class Settings(BaseSettings):
     mic_device: int | str | None = None
 
     record_output_path: str = "."
+
+    local_ai_device: Literal["cuda", "cpu"] = "cuda"
+    local_model_size: Literal["tiny", "base", "small", "medium", "large-v3-turbo", "large-v3"] = (
+        "large-v3-turbo"
+    )
+    local_model_compute_type: Literal[
+        "default", "auto", "float32", "int8_float32", "int8", "int8_float16", "float16"
+    ] = "int8_float16"
 
     transcript_output_path: str | None = None
 
