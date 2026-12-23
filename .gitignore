@@ -11,3 +11,7 @@ wheels/
 
 # mutmut
 mutants/
+
+# Recordings (test fixtures are tracked)
+*.wav
+!tests/fixtures/*.wav

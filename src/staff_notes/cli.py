@@ -6,6 +6,13 @@ import typer
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 
+def _record(duration: float | None) -> tuple[Path, Path]:
+    from staff_notes.audio.recorder import create_recorder
+
+    typer.echo("Recording... press Ctrl+C to stop." if duration is None else "Recording...")
+    return create_recorder().rec_all(duration)
+
+
 @app.command()
 def record(
     duration: Annotated[
@@ -13,24 +20,11 @@ def record(
     ] = None,
 ) -> None:
     """Record the microphone and the system sound into two WAV files."""
-    from staff_notes.audio.recorder import create_recorder
-
-    typer.echo("Recording... press Ctrl+C to stop." if duration is None else "Recording...")
-    mic, sys_ = create_recorder().rec_all(duration)
+    mic, sys_ = _record(duration)
     typer.echo(f"mic: {mic}\nsys: {sys_}")
 
 
-@app.command()
-def transcribe(
-    mic: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Microphone WAV.")],
-    sys_: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="System sound WAV.")],
-    output: Annotated[
-        Path | None,
-        typer.Option("--output", "-o", help="Text file to write. Default: transcript_output_path."),
-    ] = None,
-    language: Annotated[str, typer.Option(help="Spoken language code.")] = "pt",
-) -> None:
-    """Transcribe both tracks into one timeline."""
+def _transcribe(mic: Path, sys_: Path, output: Path | None, language: str) -> None:
     # Imported here so `record` and `--help` do not pay for loading faster-whisper.
     from staff_notes.config import Settings
     from staff_notes.transcription.transcript import Transcriber, format_transcript
@@ -61,6 +55,37 @@ def transcribe(
     output.parent.mkdir(parents=True, exist_ok=True)
     _ = output.write_text(text + "\n", encoding="utf-8")
     typer.echo(f"Transcript saved to {output}")
+
+
+@app.command()
+def transcribe(
+    mic: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Microphone WAV.")],
+    sys_: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="System sound WAV.")],
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Text file to write. Default: transcript_output_path."),
+    ] = None,
+    language: Annotated[str, typer.Option(help="Spoken language code.")] = "pt",
+) -> None:
+    """Transcribe both tracks into one timeline."""
+    _transcribe(mic, sys_, output, language)
+
+
+@app.command()
+def run(
+    duration: Annotated[
+        float | None, typer.Option(min=1, help="Seconds to record. Default: until Ctrl+C.")
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Text file to write. Default: transcript_output_path."),
+    ] = None,
+    language: Annotated[str, typer.Option(help="Spoken language code.")] = "pt",
+) -> None:
+    """Record, then transcribe, in one go."""
+    mic, sys_ = _record(duration)
+    typer.echo("Transcribing...")
+    _transcribe(mic, sys_, output, language)
 
 
 def main() -> None:

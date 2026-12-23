@@ -97,3 +97,18 @@ def test_transcribe_does_not_hide_errors_on_the_cpu(monkeypatch: pytest.MonkeyPa
     result = runner.invoke(cli.app, ["transcribe", str(MIC), str(SYS)])
 
     assert isinstance(result.exception, RuntimeError)
+
+
+def test_run_records_then_transcribes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    class FakeRecorder:
+        def rec_all(self, duration: float | None) -> tuple[Path, Path]:
+            assert duration == 3
+            return MIC, SYS
+
+    monkeypatch.setattr("staff_notes.audio.recorder.create_recorder", FakeRecorder)
+    out = tmp_path / "t.txt"
+
+    result = runner.invoke(cli.app, ["run", "--duration", "3", "-o", str(out)])
+
+    assert result.exit_code == 0
+    assert out.read_text(encoding="utf-8") == "[00:00] You: oi\n"
