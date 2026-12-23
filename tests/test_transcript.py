@@ -1,6 +1,6 @@
 # pyright: reportPrivateUsage=false, reportUnusedCallResult=false, reportAny=false
+from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -11,14 +11,21 @@ from tests.conftest import FIXTURES_DIR
 WAV = FIXTURES_DIR / "tone_mono_2s.wav"
 
 
+@dataclass(frozen=True)
+class FakeSegment:
+    start: float
+    end: float
+    text: str
+
+
 class FakeModel:
     def __init__(self, by_file: dict[str, list[tuple[float, float, str]]]) -> None:
         self.by_file = by_file
         self.calls: list[dict[str, object]] = []
 
-    def transcribe(self, audio: str, **kwargs: object):
+    def transcribe(self, audio: str, **kwargs: object) -> tuple[list[FakeSegment], None]:
         self.calls.append({"audio": audio, **kwargs})
-        segs = [SimpleNamespace(start=a, end=b, text=t) for a, b, t in self.by_file[audio]]
+        segs = [FakeSegment(a, b, t) for a, b, t in self.by_file[audio]]
         return segs, None
 
 

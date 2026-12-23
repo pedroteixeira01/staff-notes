@@ -1,7 +1,8 @@
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from faster_whisper import BatchedInferencePipeline, WhisperModel
 
@@ -19,13 +20,16 @@ class Utterance:
 
 
 class _Segment(Protocol):
-    start: float
-    end: float
-    text: str
+    @property
+    def start(self) -> float: ...
+    @property
+    def end(self) -> float: ...
+    @property
+    def text(self) -> str: ...
 
 
 class _Model(Protocol):
-    def transcribe(self, audio: str, **kwargs: object) -> tuple[list[_Segment], object]: ...
+    def transcribe(self, audio: str, **kwargs: object) -> tuple[Iterable[_Segment], object]: ...
 
 
 class Transcriber:
@@ -58,18 +62,25 @@ class Transcriber:
 
     @property
     def model(self) -> _Model:
-        if self._model is None:
+        model = self._model
+        if model is None:
             s = self._settings
-            logger.info("Loading Whisper %s on %s (%s)", s.local_model_size, s.local_ai_device,
-                        s.local_model_compute_type)
+            logger.info(
+                "Loading Whisper %s on %s (%s)",
+                s.local_model_size,
+                s.local_ai_device,
+                s.local_model_compute_type,
+            )
             whisper = WhisperModel(
                 s.local_model_size,
                 device=s.local_ai_device,
                 compute_type=s.local_model_compute_type,
             )
             # Batching decodes several speech chunks at once: much faster on long audio.
-            self._model = BatchedInferencePipeline(model=whisper)  # pyright: ignore[reportAttributeAccessIssue]
-        return self._model
+            # The real signature is stricter than `_Model`, hence the double cast.
+            model = cast("_Model", cast("object", BatchedInferencePipeline(model=whisper)))
+            self._model = model
+        return model
 
     def transcribe_file(self, path: Path | str, speaker: str) -> list[Utterance]:
         """Transcribe one WAV file.
